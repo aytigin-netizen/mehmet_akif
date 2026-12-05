@@ -1,0 +1,6 @@
+{
+  "name": "Mehmet Akif Ersoy Belgesel Stüdyosu",
+  "description": "Mehmet Akif Ersoy anma etkinliği için 7 sahnelik sinematik kısa belgesel hazırlama, seslendirme ve video dışa aktarma stüdyosu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
