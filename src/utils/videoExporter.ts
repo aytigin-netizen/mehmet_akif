@@ -84,6 +84,9 @@ export async function exportDocumentaryVideo(options: {
   }
 
   const audioCtx = new AudioContext();
+  if (audioCtx.state === "suspended") {
+    await audioCtx.resume();
+  }
   const dest = audioCtx.createMediaStreamDestination();
 
   // Decode all available voiceovers

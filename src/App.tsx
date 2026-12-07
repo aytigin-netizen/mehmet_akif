@@ -6,9 +6,15 @@ import { HeaderBar, type StudioView } from "./components/HeaderBar";
 import { SceneInspector } from "./components/SceneInspector";
 import { SceneMonitor } from "./components/SceneMonitor";
 import { SceneSidebar } from "./components/SceneSidebar";
-import { DOCUMENTARY_META, INITIAL_SCENES } from "./data/initialScenes";
+import {
+  DOCUMENTARY_META,
+  INITIAL_SCENES,
+  UNIFIED_SCENES,
+} from "./data/initialScenes";
 import type { DocumentaryScene } from "./types/documentary";
 import { getVoiceStartOffset } from "./utils/canvasRenderer";
+
+export type ScriptPreset = "unified" | "original";
 
 function formatRangeClock(sec: number): string {
   const safe = Math.max(0, Math.round(sec));
@@ -49,7 +55,8 @@ function recalculateTimeline(list: DocumentaryScene[]): DocumentaryScene[] {
 }
 
 export default function App() {
-  const [scenes, setScenes] = useState<DocumentaryScene[]>(INITIAL_SCENES);
+  const [scriptPreset, setScriptPreset] = useState<ScriptPreset>("unified");
+  const [scenes, setScenes] = useState<DocumentaryScene[]>(UNIFIED_SCENES);
   const [activeSceneId, setActiveSceneId] = useState<number>(1);
   const [activeView, setActiveView] = useState<StudioView>("studio");
   const [isFullPlaying, setIsFullPlaying] = useState<boolean>(false);
@@ -59,6 +66,15 @@ export default function App() {
 
   const activeScene =
     scenes.find((s) => s.id === activeSceneId) ?? scenes[0];
+
+  const handleSwitchPreset = (preset: ScriptPreset) => {
+    if (preset === scriptPreset) return;
+    setIsFullPlaying(false);
+    setTtsError(null);
+    setScriptPreset(preset);
+    setScenes(preset === "unified" ? UNIFIED_SCENES : INITIAL_SCENES);
+    setActiveSceneId(1);
+  };
 
   const handleUpdateScene = (updated: DocumentaryScene) => {
     setScenes((prev) =>
@@ -185,7 +201,7 @@ export default function App() {
         {activeView === "studio" && (
           <div className="space-y-6">
             {/* Editorial intro strip */}
-            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#DDD6C8] pb-4">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DDD6C8] pb-4">
               <div>
                 <h1 className="font-serif text-2xl md:text-3xl font-semibold text-[#1C1917] tracking-tight">
                   {DOCUMENTARY_META.title} — {DOCUMENTARY_META.subtitle}
@@ -194,13 +210,45 @@ export default function App() {
                   {DOCUMENTARY_META.format} · Toplam süre {totalMin} dakika {totalRemSec} saniye · Sahne sahne seslendirme, kurgu ve video hazırlama alanı
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveView("export")}
-                className="text-xs font-semibold text-[#8C2D19] underline underline-offset-4 hover:text-[#732313] cursor-pointer whitespace-nowrap shrink-0"
-              >
-                Hazır Sahneleri Video Olarak İndir
-              </button>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <div
+                  role="group"
+                  aria-label="Senaryo kurgusu seçimi"
+                  className="inline-flex rounded-md border border-[#D6CEBE] bg-[#EFEAE0] p-0.5 text-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchPreset("unified")}
+                    className={`rounded px-3 py-1.5 font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      scriptPreset === "unified"
+                        ? "bg-[#FCFBF8] text-[#1C1917] shadow-xs font-semibold"
+                        : "text-[#57534E] hover:text-[#1C1917]"
+                    }`}
+                  >
+                    Yeni Birleştirilmiş Kurgu (7:05)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchPreset("original")}
+                    className={`rounded px-3 py-1.5 font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      scriptPreset === "original"
+                        ? "bg-[#FCFBF8] text-[#1C1917] shadow-xs font-semibold"
+                        : "text-[#57534E] hover:text-[#1C1917]"
+                    }`}
+                  >
+                    İlk Senaryo (7:25)
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView("export")}
+                  className="text-xs font-semibold text-[#8C2D19] underline underline-offset-4 hover:text-[#732313] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Hazır MP4 Video Oluştur
+                </button>
+              </div>
             </div>
 
             {/* Studio Split Grid */}
@@ -259,7 +307,13 @@ export default function App() {
           />
         )}
 
-        {activeView === "export" && <ExportStudioView scenes={scenes} />}
+        {activeView === "export" && (
+          <ExportStudioView
+            scenes={scenes}
+            scriptPreset={scriptPreset}
+            onSwitchPreset={handleSwitchPreset}
+          />
+        )}
       </main>
 
       <footer className="border-t border-[#DDD6C8] bg-[#EFEAE0]/60 px-6 py-4 text-xs text-[#78716C] print:hidden">
@@ -268,7 +322,8 @@ export default function App() {
             Mehmet Âkif Ersoy Anma Etkinliği · 1873 – 1936 · Saygı ve minnetle
           </span>
           <span className="tabular-nums">
-            7 Sahne · {String(totalMin).padStart(2, "0")}:{String(totalRemSec).padStart(2, "0")} Ana Senaryo
+            7 Sahne · {String(totalMin).padStart(2, "0")}:{String(totalRemSec).padStart(2, "0")}{" "}
+            {scriptPreset === "unified" ? "Birleştirilmiş Kurgu" : "İlk Ana Senaryo"}
           </span>
         </div>
       </footer>
